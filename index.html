@@ -1,0 +1,820 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<!-- 移动端适配：禁止缩放，按设备宽度渲染 -->
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>减脂自律打卡工具箱</title>
+<style>
+/* =========================================================
+   一、全局变量（浅青治愈配色）
+   想换配色只需改这里，全站自动同步
+   ========================================================= */
+:root{
+  --bg:        #eef6f6;   /* 页面背景 */
+  --bg-grad:   #e3f1f1;   /* 背景渐变辅助色 */
+  --card:      #ffffff;   /* 卡片背景 */
+  --primary:   #4db6ac;   /* 主色 浅青 */
+  --primary-d: #3a9b91;   /* 主色深 */
+  --accent:    #80cbc4;   /* 辅助浅青 */
+  --text:      #2f4f4f;   /* 主文字 */
+  --muted:     #7a9a9a;   /* 次要文字 */
+  --line:      #dcebea;   /* 分割线 */
+  --danger:    #e57373;   /* 漏卡/警示 红 */
+  --success:   #5bb89f;   /* 完成 绿 */
+  --warn:      #f0a868;   /* 提醒 橙 */
+  --shadow:    0 6px 18px rgba(77,182,172,.16); /* 柔和阴影 */
+  --radius:    18px;      /* 圆角大小 */
+}
+
+/* 基础重置 */
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+html,body{height:100%;}
+body{
+  font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+  background:linear-gradient(160deg,var(--bg) 0%,var(--bg-grad) 100%);
+  color:var(--text);
+  line-height:1.6;
+  padding-bottom:24px;
+  min-height:100vh;
+}
+/* 隐藏滚动条但保留滚动（移动端导航） */
+.no-bar{scrollbar-width:none;}
+.no-bar::-webkit-scrollbar{display:none;}
+
+/* =========================================================
+   二、顶部导航栏
+   ========================================================= */
+header{
+  position:sticky;top:0;z-index:50;
+  background:rgba(255,255,255,.9);
+  backdrop-filter:blur(8px);
+  box-shadow:0 2px 12px rgba(77,182,172,.10);
+  padding:10px 14px 6px;
+}
+.app-title{
+  text-align:center;font-size:18px;font-weight:700;color:var(--primary-d);
+  letter-spacing:1px;margin-bottom:8px;
+}
+.app-title small{display:block;font-size:11px;color:var(--muted);font-weight:400;letter-spacing:0;}
+nav{
+  display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;
+}
+nav button{
+  flex:0 0 auto;
+  border:none;cursor:pointer;
+  background:var(--bg-grad);
+  color:var(--muted);
+  padding:9px 14px;border-radius:30px;
+  font-size:13px;font-weight:600;white-space:nowrap;
+  transition:all .25s ease;
+}
+nav button.active{
+  background:var(--primary);color:#fff;
+  box-shadow:var(--shadow);transform:translateY(-1px);
+}
+
+/* =========================================================
+   三、内容容器与卡片
+   ========================================================= */
+main{max-width:820px;margin:0 auto;padding:16px 14px;}
+.section{display:none;animation:fade .35s ease;}
+.section.active{display:block;}
+@keyframes fade{from{opacity:0;transform:translateY(8px);}to{opacity:1;transform:none;}}
+
+.card{
+  background:var(--card);border-radius:var(--radius);
+  padding:18px;box-shadow:var(--shadow);margin-bottom:16px;
+}
+.card h2{font-size:16px;color:var(--primary-d);margin-bottom:14px;
+  display:flex;align-items:center;gap:8px;}
+.card h2 .ic{font-size:18px;}
+.sub{font-size:12px;color:var(--muted);}
+
+/* 顶部小统计条 */
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;}
+.grid4{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:10px;}
+
+/* 迷你数据卡 */
+.mini{
+  background:linear-gradient(135deg,#f3fbfa,#e9f6f5);
+  border-radius:14px;padding:14px;text-align:center;
+}
+.mini .num{font-size:22px;font-weight:800;color:var(--primary-d);}
+.mini .lab{font-size:12px;color:var(--muted);margin-top:2px;}
+.mini.danger .num{color:var(--danger);}
+.mini.warn .num{color:var(--warn);}
+
+/* 进度条 */
+.bar{height:10px;background:var(--bg-grad);border-radius:10px;overflow:hidden;margin-top:8px;}
+.bar > i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),var(--primary));
+  border-radius:10px;transition:width .5s ease;}
+
+/* 跳转按钮 */
+.jump-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:6px;}
+.jump{
+  display:flex;align-items:center;gap:8px;justify-content:center;
+  border:1px solid var(--line);background:#fff;color:var(--primary-d);
+  padding:12px;border-radius:14px;font-size:13px;font-weight:600;cursor:pointer;
+  transition:all .2s;
+}
+.jump:active{transform:scale(.97);background:var(--bg-grad);}
+
+/* 表单元素 */
+label{display:block;font-size:13px;color:var(--text);margin:10px 0 5px;font-weight:600;}
+input,select,textarea{
+  width:100%;border:1.5px solid var(--line);border-radius:12px;
+  padding:11px 12px;font-size:14px;color:var(--text);background:#fff;
+  font-family:inherit;outline:none;transition:border .2s;
+}
+input:focus,select:focus,textarea:focus{border-color:var(--primary);}
+textarea{resize:vertical;min-height:64px;}
+.btn{
+  display:inline-block;border:none;cursor:pointer;
+  background:var(--primary);color:#fff;font-weight:700;font-size:14px;
+  padding:12px 18px;border-radius:14px;transition:all .2s;width:100%;margin-top:12px;
+}
+.btn:active{transform:scale(.98);background:var(--primary-d);}
+.btn.ghost{background:var(--bg-grad);color:var(--primary-d);}
+.btn.danger{background:var(--danger);}
+.row{display:flex;gap:10px;}
+.row > *{flex:1;}
+
+/* 列表/记录条目 */
+.item{
+  display:flex;justify-content:space-between;align-items:center;
+  padding:12px 14px;border-radius:12px;background:var(--bg-grad);margin-bottom:8px;
+}
+.item .l{font-size:14px;}
+.item .l small{display:block;color:var(--muted);font-size:12px;}
+.item .r{font-weight:700;color:var(--primary-d);font-size:15px;}
+.del{background:transparent;border:none;color:var(--danger);font-size:18px;cursor:pointer;padding:4px 8px;}
+
+/* =========================================================
+   四、日历模块
+   ========================================================= */
+.cal-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;}
+.cal-head .ym{font-size:16px;font-weight:700;color:var(--primary-d);}
+.cal-head button{background:var(--bg-grad);border:none;border-radius:10px;
+  width:36px;height:36px;font-size:18px;color:var(--primary-d);cursor:pointer;}
+.weekrow,.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;}
+.weekrow span{text-align:center;font-size:12px;color:var(--muted);padding:4px 0;}
+.day{
+  aspect-ratio:1/1;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  border-radius:12px;background:var(--bg-grad);font-size:13px;cursor:pointer;
+  position:relative;transition:all .2s;border:2px solid transparent;
+}
+.day.empty{background:transparent;cursor:default;}
+.day.today{border-color:var(--primary);font-weight:800;}
+.day.done{background:linear-gradient(135deg,#d8f3ee,#c4ebe4);color:var(--primary-d);font-weight:700;}
+.day.miss{background:#fdeaea;color:var(--danger);}
+.day .dot{position:absolute;bottom:5px;width:5px;height:5px;border-radius:50%;background:var(--success);}
+.day.miss .dot{background:var(--danger);}
+.streak{text-align:center;font-size:13px;color:var(--muted);margin-top:10px;}
+.streak b{color:var(--primary-d);font-size:16px;}
+
+/* 弹窗 */
+.mask{position:fixed;inset:0;background:rgba(47,79,79,.45);display:none;
+  align-items:center;justify-content:center;padding:18px;z-index:99;}
+.mask.show{display:flex;animation:fade .25s;}
+.modal{background:#fff;border-radius:var(--radius);width:100%;max-width:360px;padding:20px;
+  box-shadow:var(--shadow);animation:pop .3s ease;}
+@keyframes pop{from{transform:scale(.9);opacity:0;}to{transform:none;opacity:1;}}
+.modal h3{font-size:16px;color:var(--primary-d);margin-bottom:12px;text-align:center;}
+.check{display:flex;align-items:center;gap:10px;padding:11px 12px;border-radius:12px;
+  background:var(--bg-grad);margin-bottom:8px;cursor:pointer;font-size:14px;}
+.check input{width:auto;flex:0 0 auto;width:20px;height:20px;accent-color:var(--primary);}
+.modal-btns{display:flex;gap:10px;margin-top:14px;}
+
+/* 提示 toast */
+.toast{position:fixed;left:50%;bottom:40px;transform:translateX(-50%) translateY(20px);
+  background:var(--text);color:#fff;padding:11px 20px;border-radius:30px;font-size:13px;
+  opacity:0;transition:all .3s;z-index:200;pointer-events:none;}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+
+/* 空状态 */
+.empty-tip{text-align:center;color:var(--muted);font-size:13px;padding:20px 0;}
+
+/* 移动端适配 */
+@media(max-width:560px){
+  .grid4{grid-template-columns:1fr 1fr;}
+  .app-title{font-size:16px;}
+  main{padding:12px 10px;}
+  .card{padding:15px;}
+}
+</style>
+</head>
+<body>
+
+<!-- ============ 顶部导航 ============ -->
+<header>
+  <div class="app-title">减脂自律打卡工具箱<small>LocalStorage 本地永久存储 · 数据不丢失</small></div>
+  <nav class="no-bar" id="nav">
+    <button data-tab="home"     class="active">🏠 数据总览</button>
+    <button data-tab="calendar">📅 作息打卡</button>
+    <button data-tab="diet">🍱 饮食热量</button>
+    <button data-tab="running">🏃 跑步记录</button>
+    <button data-tab="settings">⚙️ 个人设置</button>
+  </nav>
+</header>
+
+<main>
+  <!-- ============ 板块1：首页数据总览 ============ -->
+  <section id="sec-home" class="section active">
+    <div class="card">
+      <h2><span class="ic">📊</span>今日概览</h2>
+      <div class="grid2">
+        <div class="mini">
+          <div class="num" id="h-prog">0%</div>
+          <div class="lab">作息打卡进度</div>
+          <div class="bar"><i id="h-prog-bar" style="width:0%"></i></div>
+        </div>
+        <div class="mini">
+          <div class="num" id="h-diet">0</div>
+          <div class="lab">饮食摄入(千卡)</div>
+        </div>
+        <div class="mini">
+          <div class="num" id="h-burn">0</div>
+          <div class="lab">运动消耗(千卡)</div>
+        </div>
+        <div class="mini" id="h-left-box">
+          <div class="num" id="h-left">0</div>
+          <div class="lab">剩余可摄入(千卡)</div>
+        </div>
+      </div>
+      <div class="sub" style="margin-top:10px" id="h-tip">坚持打卡，离理想身材更近一步 💪</div>
+    </div>
+
+    <div class="card">
+      <h2><span class="ic">🏃</span>跑步里程统计</h2>
+      <div class="grid3">
+        <div class="mini"><div class="num" id="h-today">0</div><div class="lab">今日(公里)</div></div>
+        <div class="mini"><div class="num" id="h-week">0</div><div class="lab">本周(公里)</div></div>
+        <div class="mini"><div class="num" id="h-month">0</div><div class="lab">本月(公里)</div></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2><span class="ic">🧭</span>快速跳转</h2>
+      <div class="jump-row">
+        <button class="jump" onclick="switchTab('calendar')">📅 去打卡</button>
+        <button class="jump" onclick="switchTab('diet')">🍱 记饮食</button>
+        <button class="jump" onclick="switchTab('running')">🏃 记跑步</button>
+        <button class="jump" onclick="switchTab('settings')">⚙️ 设参数</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 板块2：日历式作息打卡 ============ -->
+  <section id="sec-calendar" class="section">
+    <div class="card">
+      <h2><span class="ic">📅</span>作息打卡日历</h2>
+      <div class="cal-head">
+        <button onclick="changeMonth(-1)">‹</button>
+        <span class="ym" id="cal-ym">2026年07月</span>
+        <button onclick="changeMonth(1)">›</button>
+      </div>
+      <div class="weekrow">
+        <span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span><span>日</span>
+      </div>
+      <div class="cal-grid" id="cal-grid"></div>
+      <div class="streak">连续打卡：<b id="streak">0</b> 天</div>
+      <div class="sub" style="margin-top:8px;text-align:center">
+        <span style="color:var(--success)">●</span> 已达标
+        <span style="color:var(--danger);margin-left:10px">●</span> 漏卡
+        <span style="color:var(--primary);margin-left:10px">◯</span> 今天
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 板块3：饮食热量计算器 ============ -->
+  <section id="sec-diet" class="section">
+    <div class="card">
+      <h2><span class="ic">🍱</span>饮食热量记录</h2>
+      <div class="row">
+        <div>
+          <label>选择分类</label>
+          <select id="food-cat" onchange="fillFoods()"></select>
+        </div>
+        <div>
+          <label>选择食物(每100克热量)</label>
+          <select id="food-name"></select>
+        </div>
+      </div>
+      <label>食用克数</label>
+      <input id="food-grams" type="number" min="1" placeholder="例如：150" oninput="previewDiet()">
+      <div class="sub" style="margin-top:6px">本次约 <b id="diet-preview">0</b> 千卡</div>
+      <button class="btn" onclick="addDiet()">➕ 添加到今日饮食</button>
+    </div>
+
+    <div class="card">
+      <h2><span class="ic">📋</span>当日饮食明细 <span class="sub" id="diet-date-label"></span></h2>
+      <label>查看日期（可选历史）</label>
+      <input id="diet-date" type="date" onchange="renderDiet()">
+      <div id="diet-list" style="margin-top:10px"></div>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px;
+        padding:12px 14px;background:linear-gradient(135deg,#f3fbfa,#e9f6f5);border-radius:12px">
+        <span>全天合计</span>
+        <b style="color:var(--primary-d);font-size:18px" id="diet-total">0 千卡</b>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 板块4：跑步打卡记录 ============ -->
+  <section id="sec-running" class="section">
+    <div class="card">
+      <h2><span class="ic">🏃</span>添加跑步记录</h2>
+      <div class="row">
+        <div><label>跑步公里数</label><input id="run-km" type="number" min="0.01" step="0.01" placeholder="如 5"></div>
+        <div><label>耗时(分钟)</label><input id="run-dur" type="number" min="1" placeholder="如 30"></div>
+      </div>
+      <label>平均配速（自动算）</label>
+      <input id="run-pace" type="text" readonly placeholder="填写上面两项后自动计算">
+      <label>身体状态备注</label>
+      <textarea id="run-note" placeholder="腿酸 / 乏力 / 抽筋 / 轻松 …"></textarea>
+      <button class="btn" onclick="addRun()">💾 保存这次跑步</button>
+    </div>
+
+    <div class="card">
+      <h2><span class="ic">📈</span>本月目标与统计</h2>
+      <div class="sub">月度目标：<b id="goal-text">0</b> 公里　已跑：<b id="goal-now">0</b> 公里</div>
+      <div class="bar"><i id="goal-bar" style="width:0%"></i></div>
+      <div class="grid3" style="margin-top:12px">
+        <div class="mini"><div class="num" id="r-week">0</div><div class="lab">本周(公里)</div></div>
+        <div class="mini"><div class="num" id="r-month">0</div><div class="lab">本月(公里)</div></div>
+        <div class="mini"><div class="num" id="r-pace">--</div><div class="lab">平均配速</div></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2><span class="ic">📜</span>全部跑步历史</h2>
+      <div id="run-list"></div>
+    </div>
+  </section>
+
+  <!-- ============ 板块5：个人设置 ============ -->
+  <section id="sec-settings" class="section">
+    <div class="card">
+      <h2><span class="ic">⚙️</span>身体参数</h2>
+      <label>性别</label>
+      <select id="p-gender">
+        <option value="male">男</option>
+        <option value="female">女</option>
+      </select>
+      <div class="row">
+        <div><label>年龄</label><input id="p-age" type="number" min="1" max="120"></div>
+        <div><label>身高(cm)</label><input id="p-height" type="number" min="50" max="250"></div>
+      </div>
+      <label>体重(kg)</label>
+      <input id="p-weight" type="number" min="20" max="300">
+
+      <!-- 实时计算结果 -->
+      <div style="margin-top:14px;display:grid;grid-template-columns:1fr 1fr;gap:10px">
+        <div class="mini"><div class="num" id="p-bmr">0</div><div class="lab">基础代谢BMR</div></div>
+        <div class="mini"><div class="num" id="p-target">0</div><div class="lab">减脂推荐摄入</div></div>
+      </div>
+      <div class="sub" style="margin-top:8px">推荐摄入 = BMR×1.2 − 500（减脂缺口），最低不低于 1000 千卡。</div>
+    </div>
+
+    <div class="card">
+      <h2><span class="ic">🌙</span>作息标准 & 月度目标</h2>
+      <div class="row">
+        <div><label>早起标准时间</label><input id="p-wake" type="time" value="06:30"></div>
+        <div><label>早睡标准时间</label><input id="p-sleep" type="time" value="23:00"></div>
+      </div>
+      <label>月度跑步目标(公里)</label>
+      <input id="p-goal" type="number" min="1" placeholder="如 50">
+      <button class="btn" onclick="saveProfile()">💾 保存设置</button>
+    </div>
+
+    <div class="card">
+      <h2><span class="ic">🗑️</span>数据管理</h2>
+      <div class="sub" style="margin-bottom:8px">所有数据仅保存在本浏览器，清空后不可恢复。</div>
+      <button class="btn danger" onclick="clearAll()">⚠️ 一键清空全部本地数据</button>
+    </div>
+  </section>
+</main>
+
+<!-- 打卡弹窗 -->
+<div class="mask" id="mask">
+  <div class="modal">
+    <h3 id="modal-date">打卡</h3>
+    <label class="check"><input type="checkbox" id="ck-early"> 早起打卡</label>
+    <label class="check"><input type="checkbox" id="ck-meals"> 按时吃三餐</label>
+    <label class="check"><input type="checkbox" id="ck-water"> 每日喝水达标</label>
+    <label class="check"><input type="checkbox" id="ck-snack"> 杜绝夜宵</label>
+    <label class="check"><input type="checkbox" id="ck-sleep"> 23点前早睡</label>
+    <label>当日文字备注</label>
+    <textarea id="ck-note" placeholder="今天状态如何？"></textarea>
+    <div class="modal-btns">
+      <button class="btn ghost" onclick="closeModal()">取消</button>
+      <button class="btn" onclick="saveDay()">保存</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* =========================================================
+   五、工具函数 & 本地存储
+   ========================================================= */
+const $ = id => document.getElementById(id);
+
+// 本地存储封装：统一加 jf_ 前缀，自动 JSON 序列化
+const DB = {
+  get(k, def){ try{ const v = localStorage.getItem('jf_'+k); return v ? JSON.parse(v) : def; }catch(e){ return def; } },
+  set(k, v){ localStorage.setItem('jf_'+k, JSON.stringify(v)); }
+};
+
+// 日期 -> "YYYY-MM-DD"（本地时区，避免 UTC 偏差）
+function fmtDate(d){
+  const y=d.getFullYear(), m=String(d.getMonth()+1).padStart(2,'0'), day=String(d.getDate()).padStart(2,'0');
+  return `${y}-${m}-${day}`;
+}
+function todayStr(){ return fmtDate(new Date()); }
+
+// 轻提示
+function toast(msg){
+  const t=$('toast'); t.textContent=msg; t.classList.add('show');
+  clearTimeout(t._t); t._t=setTimeout(()=>t.classList.remove('show'),1600);
+}
+
+/* =========================================================
+   六、食物热量数据库（每100克千卡，可自行增删）
+   结构：分类 -> [{name, kcal}]
+   ========================================================= */
+const FOODS = {
+  "主食":[
+    {name:"米饭(熟)",kcal:116},{name:"馒头",kcal:223},{name:"面条(煮)",kcal:110},
+    {name:"全麦面包",kcal:250},{name:"燕麦片",kcal:367},{name:"玉米",kcal:106},
+    {name:"红薯",kcal:86},{name:"土豆",kcal:77},{name:"花卷",kcal:211},{name:"小米粥",kcal:46}
+  ],
+  "蔬菜":[
+    {name:"西兰花",kcal:34},{name:"菠菜",kcal:23},{name:"黄瓜",kcal:16},
+    {name:"番茄",kcal:18},{name:"生菜",kcal:15},{name:"胡萝卜",kcal:41},
+    {name:"大白菜",kcal:17},{name:"茄子",kcal:25},{name:"芹菜",kcal:14},{name:"冬瓜",kcal:12}
+  ],
+  "瓜果":[
+    {name:"苹果",kcal:52},{name:"香蕉",kcal:93},{name:"橙子",kcal:47},
+    {name:"西瓜",kcal:30},{name:"葡萄",kcal:43},{name:"草莓",kcal:32},
+    {name:"蓝莓",kcal:57},{name:"猕猴桃",kcal:61},{name:"梨",kcal:57},{name:"桃子",kcal:39}
+  ],
+  "肉蛋类":[
+    {name:"鸡胸肉",kcal:133},{name:"瘦牛肉",kcal:125},{name:"瘦猪肉",kcal:143},
+    {name:"羊肉",kcal:203},{name:"三文鱼",kcal:139},{name:"虾",kcal:93},
+    {name:"鸡腿肉",kcal:181},{name:"鸡蛋",kcal:144},{name:"鸭蛋",kcal:180}
+  ],
+  "豆制品蛋奶":[
+    {name:"豆腐",kcal:81},{name:"豆浆",kcal:31},{name:"牛奶",kcal:54},
+    {name:"酸奶",kcal:72},{name:"黄豆",kcal:359}
+  ],
+  "坚果零食":[
+    {name:"杏仁",kcal:579},{name:"核桃",kcal:654},{name:"花生",kcal:567},
+    {name:"瓜子",kcal:597},{name:"巧克力",kcal:589},{name:"饼干",kcal:433},
+    {name:"薯片",kcal:547},{name:"可乐",kcal:43},{name:"奶茶",kcal:90},{name:"啤酒",kcal:43}
+  ]
+};
+
+/* =========================================================
+   七、全局数据对象（从本地存储读取）
+   ========================================================= */
+let profile  = DB.get('profile',  {gender:'male',age:25,height:170,weight:65,sleepTime:'23:00',wakeTime:'06:30',monthGoal:50});
+let checkins = DB.get('checkins', {});   // {日期:{early,meals,water,snack,sleep,note}}
+let diets    = DB.get('diets',    {});   // {日期:[{id,name,grams,cal}]}
+let runs     = DB.get('runs',     []);   // [{id,date,km,dur,pace,cal,note}]
+
+// 日历当前查看的年月
+const now = new Date();
+let calYear  = now.getFullYear();
+let calMonth = now.getMonth()+1; // 1-12
+
+/* =========================================================
+   八、核心计算函数
+   ========================================================= */
+// Mifflin-St Jeor 公式算基础代谢
+function calcBMR(p){
+  if(!p.weight||!p.height||!p.age) return 0;
+  let b = 10*p.weight + 6.25*p.height - 5*p.age;
+  b += (p.gender==='male') ? 5 : -161;
+  return Math.round(b);
+}
+// 减脂推荐每日摄入 = BMR×1.2 - 500（缺口），下限1000
+function calcTarget(bmr){
+  let t = Math.round(bmr*1.2 - 500);
+  return t < 1000 ? 1000 : t;
+}
+// 某天饮食总热量
+function dayDiet(date){ return (diets[date]||[]).reduce((s,x)=>s+x.cal,0); }
+// 跑步消耗热量估算：体重(kg)×公里×1.036（每公里每千克约1.036千卡）
+function runCal(km){ return Math.round((profile.weight||60)*km*1.036); }
+// 某天跑步总消耗
+function dayBurn(date){ return runs.filter(r=>r.date===date).reduce((s,r)=>s+r.cal,0); }
+// 某天跑步总里程
+function dayKm(date){ return runs.filter(r=>r.date===date).reduce((s,r)=>s+r.km,0); }
+// 本周一日期（周一为一周起点）
+function weekStart(d){
+  const x=new Date(d); const day=(x.getDay()+6)%7; // 周一=0
+  x.setDate(x.getDate()-day); x.setHours(0,0,0,0); return x;
+}
+// 某天是否“全项达标”
+function isComplete(rec){ return rec && rec.early && rec.meals && rec.water && rec.snack && rec.sleep; }
+// 连续打卡天数（从今天往前数连续达标）
+function calcStreak(){
+  let s=0; const d=new Date();
+  while(true){
+    const ds=fmtDate(d);
+    if(isComplete(checkins[ds])){ s++; d.setDate(d.getDate()-1); } else break;
+  }
+  return s;
+}
+
+/* =========================================================
+   九、导航切换
+   ========================================================= */
+function switchTab(tab){
+  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));
+  document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
+  $('sec-'+tab).classList.add('active');
+  // 切换到对应板块时刷新其数据
+  if(tab==='home')     renderHome();
+  if(tab==='calendar') renderCalendar();
+  if(tab==='diet')     renderDiet();
+  if(tab==='running')  renderRunning();
+  if(tab==='settings') renderSettings();
+}
+// 给导航按钮绑定事件
+document.querySelectorAll('nav button').forEach(b=>{
+  b.addEventListener('click',()=>switchTab(b.dataset.tab));
+});
+
+/* =========================================================
+   十、首页板块渲染
+   ========================================================= */
+function renderHome(){
+  const t = todayStr();
+  // 作息打卡进度
+  const rec = checkins[t] || {};
+  const done = [rec.early,rec.meals,rec.water,rec.snack,rec.sleep].filter(Boolean).length;
+  const prog = Math.round(done/5*100);
+  $('h-prog').textContent = prog+'%';
+  $('h-prog-bar').style.width = prog+'%';
+  // 饮食 / 运动
+  const diet = dayDiet(t), burn = dayBurn(t);
+  $('h-diet').textContent = diet;
+  $('h-burn').textContent = burn;
+  // 剩余可摄入 = 推荐摄入 - 已吃 + 运动消耗（运动帮你多腾额度）
+  const target = calcTarget(calcBMR(profile));
+  const left = target - diet + burn;
+  $('h-left').textContent = left;
+  $('h-left-box').className = 'mini ' + (left<0 ? 'danger' : '');
+  $('h-tip').textContent = left<0 ? '⚠️ 今日已超出推荐摄入，注意控制！' : '坚持打卡，离理想身材更近一步 💪';
+  // 跑步里程
+  $('h-today').textContent = (dayKm(t)).toFixed(1);
+  // 本周
+  const ws = fmtDate(weekStart(new Date()));
+  let wk=0; const cur=new Date(ws);
+  for(let i=0;i<7;i++){ wk+=dayKm(fmtDate(cur)); cur.setDate(cur.getDate()+1); }
+  $('h-week').textContent = wk.toFixed(1);
+  // 本月
+  let mo=0; runs.forEach(r=>{ if(r.date.slice(0,7)===t.slice(0,7)) mo+=r.km; });
+  $('h-month').textContent = mo.toFixed(1);
+}
+
+/* =========================================================
+   十一、日历板块
+   ========================================================= */
+function changeMonth(delta){
+  calMonth += delta;
+  if(calMonth>12){ calMonth=1; calYear++; }
+  if(calMonth<1){ calMonth=12; calYear--; }
+  renderCalendar();
+}
+function renderCalendar(){
+  $('cal-ym').textContent = calYear+'年'+String(calMonth).padStart(2,'0')+'月';
+  const grid = $('cal-grid'); grid.innerHTML='';
+  const first = new Date(calYear,calMonth-1,1);
+  const lead = (first.getDay()+6)%7; // 周一为起点
+  const days = new Date(calYear,calMonth,0).getDate();
+  const t = todayStr();
+  // 前置空格
+  for(let i=0;i<lead;i++){ const e=document.createElement('div'); e.className='day empty'; grid.appendChild(e); }
+  for(let d=1;d<=days;d++){
+    const ds = `${calYear}-${String(calMonth).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+    const cell = document.createElement('div');
+    cell.className='day';
+    cell.textContent = d;
+    const rec = checkins[ds];
+    if(ds===t) cell.classList.add('today');
+    if(isComplete(rec)) cell.classList.add('done');
+    else if(ds < t) cell.classList.add('miss'); // 过去且未达标 = 漏卡
+    const dot=document.createElement('span'); dot.className='dot'; cell.appendChild(dot);
+    cell.onclick = ()=>openDay(ds);
+    grid.appendChild(cell);
+  }
+  $('streak').textContent = calcStreak();
+}
+
+// 打开某天打卡弹窗
+let curDay = '';
+function openDay(ds){
+  curDay = ds;
+  const rec = checkins[ds] || {};
+  $('modal-date').textContent = ds + ' 作息打卡';
+  $('ck-early').checked = !!rec.early;
+  $('ck-meals').checked = !!rec.meals;
+  $('ck-water').checked = !!rec.water;
+  $('ck-snack').checked = !!rec.snack;
+  $('ck-sleep').checked = !!rec.sleep;
+  $('ck-note').value = rec.note || '';
+  $('mask').classList.add('show');
+}
+function closeModal(){ $('mask').classList.remove('show'); }
+function saveDay(){
+  checkins[curDay] = {
+    early:$('ck-early').checked, meals:$('ck-meals').checked, water:$('ck-water').checked,
+    snack:$('ck-snack').checked, sleep:$('ck-sleep').checked, note:$('ck-note').value.trim()
+  };
+  DB.set('checkins',checkins);
+  closeModal(); renderCalendar(); renderHome();
+  toast('已保存 '+curDay+' 打卡');
+}
+
+/* =========================================================
+   十二、饮食板块
+   ========================================================= */
+// 填充分类下拉
+function fillCats(){
+  const sel=$('food-cat'); sel.innerHTML='';
+  Object.keys(FOODS).forEach(c=>{ const o=document.createElement('option'); o.value=c; o.textContent=c; sel.appendChild(o); });
+}
+// 根据分类填充食物下拉
+function fillFoods(){
+  const c=$('food-cat').value;
+  const sel=$('food-name'); sel.innerHTML='';
+  FOODS[c].forEach(f=>{ const o=document.createElement('option'); o.value=f.name; o.textContent=`${f.name}（${f.kcal}千卡）`; o.dataset.kcal=f.kcal; sel.appendChild(o); });
+  previewDiet();
+}
+// 实时预览单份热量
+function previewDiet(){
+  const f=FOODS[$('food-cat').value].find(x=>x.name===$('food-name').value);
+  const g=parseFloat($('food-grams').value)||0;
+  $('diet-preview').textContent = f ? Math.round(f.kcal*g/100) : 0;
+}
+function addDiet(){
+  const f=FOODS[$('food-cat').value].find(x=>x.name===$('food-name').value);
+  const g=parseFloat($('food-grams').value);
+  if(!f || !g || g<=0){ toast('请填写正确的食物与克数'); return; }
+  const ds=$('diet-date').value || todayStr();
+  const cal=Math.round(f.kcal*g/100);
+  if(!diets[ds]) diets[ds]=[];
+  diets[ds].push({id:Date.now()+''+Math.random().toString(36).slice(2,6),name:f.name,grams:g,cal});
+  DB.set('diets',diets);
+  $('food-grams').value='';
+  renderDiet(); renderHome();
+  toast('已添加 '+f.name+' '+g+'克');
+}
+function delDiet(id){
+  const ds=$('diet-date').value || todayStr();
+  diets[ds]=diets[ds].filter(x=>x.id!==id);
+  DB.set('diets',diets); renderDiet(); renderHome();
+}
+function renderDiet(){
+  const ds=$('diet-date').value || todayStr();
+  $('diet-date').value = ds;
+  $('diet-date-label').textContent = '（'+ds+'）';
+  const list=diets[ds]||[];
+  const box=$('diet-list');
+  if(!list.length){ box.innerHTML='<div class="empty-tip">这一天还没有饮食记录～</div>'; }
+  else{
+    box.innerHTML = list.map(x=>`
+      <div class="item">
+        <div class="l">${x.name}<small>${x.grams} 克</small></div>
+        <div style="display:flex;align-items:center;gap:6px">
+          <span class="r">${x.cal} 千卡</span>
+          <button class="del" onclick="delDiet('${x.id}')">✕</button>
+        </div>
+      </div>`).join('');
+  }
+  $('diet-total').textContent = dayDiet(ds)+' 千卡';
+}
+
+/* =========================================================
+   十三、跑步板块
+   ========================================================= */
+// 输入公里/耗时时自动算配速
+function autoPace(){
+  const km=parseFloat($('run-km').value), dur=parseFloat($('run-dur').value);
+  if(km>0 && dur>0){ $('run-pace').value = fmtPace(dur*60/km); } else $('run-pace').value='';
+}
+// 配速格式化：秒/公里 -> "M'SS""
+function fmtPace(sec){
+  const m=Math.floor(sec/60), s=Math.round(sec%60);
+  return m+"'"+(s<10?'0':'')+s+'"';
+}
+function addRun(){
+  const km=parseFloat($('run-km').value), dur=parseFloat($('run-dur').value);
+  if(!(km>0)||!(dur>0)){ toast('请填写公里数与耗时'); return; }
+  const pace=dur*60/km;
+  runs.push({ id:Date.now()+'', date:todayStr(), km, dur, pace, cal:runCal(km), note:$('run-note').value.trim() });
+  DB.set('runs',runs);
+  $('run-km').value=''; $('run-dur').value=''; $('run-pace').value=''; $('run-note').value='';
+  renderRunning(); renderHome();
+  toast('跑步记录已保存 🏃');
+}
+function delRun(id){
+  runs=runs.filter(r=>r.id!==id); DB.set('runs',runs); renderRunning(); renderHome();
+}
+function renderRunning(){
+  // 月度目标进度
+  const t=todayStr(); const month=t.slice(0,7);
+  let mo=0; runs.forEach(r=>{ if(r.date.slice(0,7)===month) mo+=r.km; });
+  const goal=profile.monthGoal||50;
+  $('goal-text').textContent=goal;
+  $('goal-now').textContent=mo.toFixed(1);
+  $('goal-bar').style.width=Math.min(100,mo/goal*100)+'%';
+
+  // 本周 / 本月 / 平均配速
+  const ws=fmtDate(weekStart(new Date()));
+  let wk=0,totKm=mo,totSec=0;
+  const cur=new Date(ws);
+  for(let i=0;i<7;i++){ const ds=fmtDate(cur); wk+=dayKm(ds); cur.setDate(cur.getDate()+1); }
+  runs.forEach(r=>{ if(r.date.slice(0,7)===month){ totSec+=r.pace*r.km; } });
+  $('r-week').textContent=wk.toFixed(1);
+  $('r-month').textContent=mo.toFixed(1);
+  $('r-pace').textContent = totKm>0 ? fmtPace(totSec/totKm) : '--';
+
+  // 历史列表（按日期倒序）
+  const sorted=[...runs].sort((a,b)=> b.date===a.date ? b.id-a.id : (b.date>a.date?1:-1));
+  const box=$('run-list');
+  if(!sorted.length){ box.innerHTML='<div class="empty-tip">还没有跑步记录，去跑一次吧！</div>'; }
+  else{
+    box.innerHTML=sorted.map(r=>`
+      <div class="item">
+        <div class="l">${r.date}<small>${r.km}公里 · 配速 ${fmtPace(r.pace)} · 消耗${r.cal}千卡${r.note?' · '+r.note:''}</small></div>
+        <button class="del" onclick="delRun('${r.id}')">✕</button>
+      </div>`).join('');
+  }
+}
+
+/* =========================================================
+   十四、个人设置板块
+   ========================================================= */
+function renderSettings(){
+  $('p-gender').value=profile.gender;
+  $('p-age').value=profile.age;
+  $('p-height').value=profile.height;
+  $('p-weight').value=profile.weight;
+  $('p-wake').value=profile.wakeTime;
+  $('p-sleep').value=profile.sleepTime;
+  $('p-goal').value=profile.monthGoal;
+  updateBMR();
+}
+// 实时显示 BMR 与推荐摄入
+function updateBMR(){
+  const p={gender:$('p-gender').value,age:+$('p-age').value||0,height:+$('p-height').value||0,weight:+$('p-weight').value||0};
+  $('p-bmr').textContent=calcBMR(p);
+  $('p-target').textContent=calcTarget(calcBMR(p));
+}
+// 给设置页输入框绑定实时计算
+['p-gender','p-age','p-height','p-weight'].forEach(id=>$(id).addEventListener('input',updateBMR));
+
+function saveProfile(){
+  profile={
+    gender:$('p-gender').value,
+    age:+$('p-age').value||25,
+    height:+$('p-height').value||170,
+    weight:+$('p-weight').value||65,
+    wakeTime:$('p-wake').value,
+    sleepTime:$('p-sleep').value,
+    monthGoal:+$('p-goal').value||50
+  };
+  DB.set('profile',profile);
+  renderHome(); renderRunning();
+  toast('设置已保存 ✅');
+}
+function clearAll(){
+  if(confirm('确定清空全部本地数据？此操作不可恢复！')){
+    localStorage.clear();
+    location.reload();
+  }
+}
+
+/* =========================================================
+   十五、初始化
+   ========================================================= */
+function init(){
+  fillCats(); fillFoods();
+  // 饮食日期默认今天
+  $('diet-date').value=todayStr();
+  // 跑步表单自动算配速
+  $('run-km').addEventListener('input',autoPace);
+  $('run-dur').addEventListener('input',autoPace);
+  // 首次进入渲染首页
+  renderHome();
+}
+init();
+</script>
+</body>
+</html>
